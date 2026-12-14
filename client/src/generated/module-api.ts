@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-extension-example/hello": {
+    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/macros": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,12 +12,56 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What this module holds
-         * @description What the module holds, and the principal the host authorized, which is the host's answer and never a header the caller set. The host takes view_resource on the module's instance before this is called.
+         * List all macros
+         * @description List all configured macros for all printers.
          */
-        get: operations["read-hello"];
+        get: operations["read-macros"];
+        put?: never;
+        /**
+         * Create a new macro
+         * @description Create a new G-code macro for a printer.
+         */
+        post: operations["create-macro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/macros/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
+        /**
+         * Delete a macro
+         * @description Delete a macro by ID.
+         */
+        delete: operations["delete-macro"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/macros/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a macro to a printer
+         * @description Send the G-code for a macro to its configured printer.
+         */
+        post: operations["send-macro"];
         delete?: never;
         options?: never;
         head?: never;
@@ -27,7 +71,18 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        Macro: {
+            /** @description Unique identifier for the macro. */
+            id: string;
+            /** @description Display label for the macro button. */
+            label: string;
+            /** @description G-code command to send. */
+            gcode: string;
+            /** @description Printer ID this macro is for. */
+            printer: string;
+        };
+    };
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -36,7 +91,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "read-hello": {
+    "read-macros": {
         parameters: {
             query?: never;
             header?: never;
@@ -45,19 +100,115 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The module's answer. */
+            /** @description The list of macros. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @description One line the page shows. */
-                        message: string;
-                        /** @description Who the host says is calling. */
-                        principal: string;
+                        macros: components["schemas"]["Macro"][];
                     };
                 };
+            };
+        };
+    };
+    "create-macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Display label for the macro button. */
+                    label: string;
+                    /** @description G-code command to send. */
+                    gcode: string;
+                    /** @description Printer ID to send the macro to. */
+                    printer: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The created macro. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Macro"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "delete-macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Macro deleted successfully. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Macro not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "send-macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Macro sent successfully. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        status?: string;
+                        macro?: string;
+                        printer?: string;
+                        gcode?: string;
+                    };
+                };
+            };
+            /** @description Macro not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
