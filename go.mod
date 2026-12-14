@@ -1,4 +1,4 @@
-module github.com/prusa3d/prusa-connect-extension-example
+module github.com/prusa3d/prusa-connect-macros
 
 go 1.26.11
 

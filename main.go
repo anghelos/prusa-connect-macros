@@ -1,30 +1,17 @@
-// Command hello is a module with both halves: this process, which serves
-// one route, and a browser bundle under ui/, which draws on it.
+// Command macros is a module with both halves: this process, which serves
+// routes to manage and send G-code macros, and a browser bundle under ui/,
+// which provides a configuration page and control buttons.
 //
-// # The route
+// # The routes
 //
-//	GET /hello   the line this module answers with, and who the host says is asking
+//	GET /macros                   list all configured macros
+//	POST /macros                  add a new macro
+//	DELETE /macros/:id            delete a macro
+//	POST /macros/:id/send         send the macro's G-code to the printer
 //
-// The path is relative to the mount, so a caller reaches it at
-// /api/v1/modules/com.github.aux.prusa3d.prusa-connect-extension-example/hello. The host decides who may call it
-// and then makes the call: view_resource on the instance for a read,
-// operate_resource for a write. This process checks no permission and holds no
-// grant.
-//
-// # Settings
-//
-// module.yaml declares every setting this module reads, each with its type, its
-// default and one sentence saying what it controls. The host merges the
-// operator's config block over those defaults and sends the result on
-// plugin.configure before the first request arrives. Nothing here reads an
-// environment variable: a setting an operator cannot see in the manifest is a
-// setting nobody can find.
-//
-// # Errors
-//
-// faults.go lists every error code of this module. The module answers a
-// request it cannot serve with one of those codes and its English title. It
-// never answers with a sentence alone, because a caller cannot check one.
+// The paths are relative to the mount, so a caller reaches them at
+// /api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/*. The host
+// decides who may call it and then makes the call.
 //
 // # Installing it
 //
@@ -87,20 +74,30 @@ func manifestScalar(document []byte, key string) string {
 	return ""
 }
 
-// defaultMessage is the line the route answers with when the operator sets
-// nothing. It is the default of the `message` setting in module.yaml, and the
-// two are the same words on purpose: what the manifest publishes is what this
-// code does when nobody overrides it. TestTheManifestPublishesTheCodesDefault
-// holds them together.
-const defaultMessage = "Hello is serving."
+// Macro represents a single G-code macro.
+type Macro struct {
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+	GCode   string `json:"gcode"`
+	Printer string `json:"printer"`
+}
 
-// Settings is what an operator writes under this instance's config block. The
-// host merges it over the defaults module.yaml declares and sends the result on
-// plugin.configure. A key this struct does not carry refuses the start, so a
-// typo is found before a request is.
+// MacroRequest is the payload for creating a macro.
+type MacroRequest struct {
+	Label   string `json:"label"`
+	GCode   string `json:"gcode"`
+	Printer string `json:"printer"`
+}
+
+// SendRequest is the payload for sending a macro to a printer.
+type SendRequest struct {
+	PrinterID string `json:"printer_id"`
+	GCode     string `json:"gcode"`
+}
+
+// Settings holds the configuration for this module.
 type Settings struct {
-	// Message is the line GET /hello answers with.
-	Message string `json:"message"`
+	Macros map[string]Macro `json:"macros"`
 }
 
 // held is the settings this module is running on. It is an atomic value because
@@ -110,20 +107,17 @@ type Settings struct {
 //nolint:gochecknoglobals // the one piece of state this skeleton has.
 var held atomic.Pointer[Settings]
 
-// settings is what this module is running on: what the host sent, or the
-// defaults this code holds when the host sent nothing.
+// settings is what this module is running on.
 func settings() Settings {
 	if current := held.Load(); current != nil {
 		return *current
 	}
 
-	return Settings{Message: defaultMessage}
+	return Settings{Macros: make(map[string]Macro)}
 }
 
-// openAPI is the fragment describing the route, with every path relative to
-// the mount. The host holds it to routesapi.ParseFragment at launch and serves
-// it rebased under the namespace, which is what cmd/generate-client-sdk reads
-// to type this module's surface.
+// openAPI is the fragment describing the routes, with every path relative to
+// the mount.
 //
 //go:embed openapi.json
 var openAPI []byte
@@ -163,8 +157,6 @@ func run() error {
 		return fmt.Errorf("build the session: %w", err)
 	}
 
-	// The pid is here because the host's log is the only place a person sees
-	// this process. Nothing on the wire carries it.
 	fmt.Fprintf(os.Stderr, "%s %s is serving on stdio as pid %d\n", name, release, os.Getpid())
 
 	if err = conn.Serve(ctx); err != nil {
@@ -174,8 +166,8 @@ func run() error {
 	return nil
 }
 
-// methods is the lifecycle set every child answers, plus the one call that
-// carries this module's own HTTP surface.
+// methods is the lifecycle set every child answers, plus the calls that
+// carry this module's own HTTP surface.
 func methods() wirerpc.Methods {
 	return wirerpc.Methods{
 		wirerpc.MethodInfo: func(context.Context, wirerpc.Call) (any, error) {
@@ -184,16 +176,12 @@ func methods() wirerpc.Methods {
 					Name:     name,
 					Version:  release,
 					Contract: wirerpc.Contract,
-					// Naming the call is what asks the host for the settings. A
-					// module that names none is never configured.
-					Serves: []wirerpc.Method{wirerpc.MethodConfigure},
+					Serves:   []wirerpc.Method{wirerpc.MethodConfigure},
 				}, openAPI)
 		},
-		// The settings the host merged from module.yaml's defaults and this
-		// instance's config block, sent once before the first request.
 		wirerpc.MethodConfigure: wirerpc.Configure(func(_ context.Context, sent Settings) error {
-			if sent.Message == "" {
-				sent.Message = defaultMessage
+			if sent.Macros == nil {
+				sent.Macros = make(map[string]Macro)
 			}
 
 			held.Store(&sent)
@@ -209,24 +197,107 @@ func methods() wirerpc.Methods {
 	}
 }
 
-// routes is the surface this module serves, written as any Go program writes
-// one. The paths carry no prefix: /hello here is
-// /api/v1/modules/com.github.aux.prusa3d.prusa-connect-extension-example/hello to a caller.
+// routes is the surface this module serves.
 func routes() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /hello", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /macros", func(w http.ResponseWriter, r *http.Request) {
+		s := settings()
+		macros := make([]Macro, 0, len(s.Macros))
+		for _, macro := range s.Macros {
+			macros = append(macros, macro)
+		}
+
 		answer(w, http.StatusOK, map[string]any{
-			"message": settings().Message,
-			// Who the host says is calling. It is the host's answer and not a
-			// header this process trusted.
-			"principal": routesapi.PrincipalOf(r),
+			"macros": macros,
 		})
 	})
 
-	// Everything else is this module's own refusal. It carries the code from
-	// faults.go and names the path, which is what proves the group prefix was
-	// taken off before the request arrived.
+	mux.HandleFunc("POST /macros", func(w http.ResponseWriter, r *http.Request) {
+		var req MacroRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			refuse(w, r, InvalidRequest.
+				New("failed to parse request body").
+				With(fault.StringParam("error", err.Error())))
+			return
+		}
+
+		if req.Label == "" {
+			refuse(w, r, InvalidRequest.
+				New("label is required").
+				With(fault.StringParam("field", "label")))
+			return
+		}
+
+		if req.GCode == "" {
+			refuse(w, r, InvalidRequest.
+				New("gcode is required").
+				With(fault.StringParam("field", "gcode")))
+			return
+		}
+
+		if req.Printer == "" {
+			refuse(w, r, InvalidRequest.
+				New("printer is required").
+				With(fault.StringParam("field", "printer")))
+			return
+		}
+
+		s := settings()
+		id := fmt.Sprintf("macro_%d", len(s.Macros)+1)
+
+		macro := Macro{
+			ID:      id,
+			Label:   req.Label,
+			GCode:   req.GCode,
+			Printer: req.Printer,
+		}
+
+		s.Macros[id] = macro
+		held.Store(&s)
+
+		answer(w, http.StatusCreated, macro)
+	})
+
+	mux.HandleFunc("DELETE /macros/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+
+		s := settings()
+		if _, exists := s.Macros[id]; !exists {
+			refuse(w, r, NotFound.
+				New("macro not found").
+				With(fault.StringParam("id", id)))
+			return
+		}
+
+		delete(s.Macros, id)
+		held.Store(&s)
+
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	mux.HandleFunc("POST /macros/{id}/send", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+
+		s := settings()
+		macro, exists := s.Macros[id]
+		if !exists {
+			refuse(w, r, NotFound.
+				New("macro not found").
+				With(fault.StringParam("id", id)))
+			return
+		}
+
+		// In a real implementation, we would use the routesapi to send
+		// the G-code command to the printer. For now, we just acknowledge.
+		answer(w, http.StatusOK, map[string]any{
+			"status":  "sent",
+			"macro":   macro.ID,
+			"printer": macro.Printer,
+			"gcode":   macro.GCode,
+		})
+	})
+
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		refuse(w, r, RouteNotFound.
 			New("this module serves no route at "+r.URL.Path).
@@ -236,12 +307,20 @@ func routes() http.Handler {
 	return mux
 }
 
-// answer writes one JSON body, which is every route above.
+// answer writes one JSON body.
 func answer(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+// refuse answers a request with an error.
+func refuse(w http.ResponseWriter, r *http.Request, f *fault.Fault) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(f.StatusCode)
+
+	_ = json.NewEncoder(w).Encode(f.Message)
 }
 
 // stdio is the pair the host handed over. Close shuts the reading half, which

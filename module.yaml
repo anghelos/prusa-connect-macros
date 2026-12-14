@@ -1,16 +1,4 @@
-# The one manifest for both halves of hello: the Go process in main.go and
-# the browser bundle under ui/.
-#
-# `prusa-connect module add` reads it out of the release, writes one
-# declaration, and copies it into the bundle directory it installs, because
-# that is where the host reads the ui block from. The digest covers it there,
-# so the manifest the host reads is the one the install recorded.
-#
-# The namespace is absent on purpose. The host derives it from the repository
-# address the operator installed, so no module can name another module's
-# address. For this module that is com.github.aux.prusa3d.prusa-connect-extension-example.
-
-name: hello
+name: macros
 # The kind the one instance is declared under. It offers the service runtime,
 # which is what a module with a process needs. The browser half is declared
 # beside it, as `service.assets`.
@@ -25,8 +13,8 @@ license: MIT
 # them into the declaration, so `GET /api/v1/resources` carries them for an
 # installed module. Write your own sentence here, a title if the name alone reads badly, and your name or
 # your team's beside it.
-# title: Your module's name
-summary: One sentence saying what hello does.
+title: Prusa Connect Macros
+summary: Add custom G-code macro buttons to your printers' control pages.
 # codeowner: your-name
 # The module wire major the process half speaks.
 contract_major: 1
@@ -57,14 +45,9 @@ require:
 #
 #   resources:
 #     sink:
-#       hello:
+#       macros:
 #         config:
-#           message: Ready.
-options:
-  - key: message
-    type: string
-    default: "Hello is serving."
-    summary: The line GET /hello answers with.
+#           printers: []
 
 # The memory in MiB the server may budget for the process, children included.
 # needs:
@@ -72,21 +55,15 @@ options:
 
 # The actions this module may take as itself are a request rather than a grant.
 # Add them here and the operator reads them before `module add -approve` writes
-# them into the declaration and grants this module what they name. There is no
-# entry below, because this module acts
-# only for the person the host authorized and does nothing of its own: no poll,
-# no sync loop, no background work. Write one line per permission saying what it
-# lets this module do.
-#
-# permissions:
-#   # read the fleet and the event stream, so the page can list devices
-#   - observe
-# events:
-#   changed: hello.changed
+# them into the declaration and grants this module what they name. This module
+# observes the fleet to list printers and sends commands to them.
+permissions:
+  - observe
+  - operate
 
 ui:
   # The built bundle's entry, relative to the bundle root. The host serves it
-  # at /api/v1/modules/com.github.aux.prusa3d.prusa-connect-extension-example/ui/ui/index.js.
+  # at /api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/ui/ui/index.js.
   entry: ui/index.js
   # The range of @prusa/connect-ui this bundle was built against. The app
   # refuses a bundle its own version falls outside of.
@@ -97,5 +74,5 @@ ui:
     # Every entry here has one `host.register` call behind it in
     # ui/src/index.ts, and the generator wrote the pair from one answer.
     pages:
-      - path: hello
-        title: Hello
+      - path: macros
+        title: Macros

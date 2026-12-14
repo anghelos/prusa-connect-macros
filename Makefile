@@ -51,17 +51,17 @@ go-check: core
 	go vet ./...
 	go test ./...
 
-# The typed client the page calls GET /hello with. It is generated from
+# The typed client the page calls with. It is generated from
 # openapi.json, the same fragment the process embeds, and committed.
 client: core
 	go -C $(CORE) run ./cmd/generate-client-sdk -module -document "$(CURDIR)/openapi.json" \
-		-namespace $(NAMESPACE) -name hello-client -out "$(CURDIR)/client"
+		-namespace $(NAMESPACE) -name macros-client -out "$(CURDIR)/client"
 	cd client && pnpm install --frozen-lockfile && pnpm run generate:types
 
 # Fails when openapi.json changed and nobody ran `make client`.
 client-check: client/node_modules/.modules.yaml
 	go -C $(CORE) run ./cmd/generate-client-sdk -module -check -document "$(CURDIR)/openapi.json" \
-		-namespace $(NAMESPACE) -name hello-client -out "$(CURDIR)/client"
+		-namespace $(NAMESPACE) -name macros-client -out "$(CURDIR)/client"
 	cd client && pnpm run generate:types && git diff --exit-code src/generated/
 
 client/node_modules/.modules.yaml: client/package.json client/pnpm-lock.yaml | core

@@ -2,8 +2,15 @@
   "_meta.language": "English",
   "_meta.note": "This module's own texts. The host reads this file from locales/en.json beside the bundle's entry and merges it under the module's namespace. Copy it to <tag>.json to translate; a key you leave out falls back to the line here.",
 
-  "hello.page.title": "Hello",
-  "hello.page.body": "What the process half of this extension answers on GET /hello, read through the client the host hands over.",
-  "hello.page.message": "Message",
-  "hello.page.principal": "Asked as"
+  "macros.page.title": "Macros",
+  "macros.page.description": "Create and manage G-code macros for your printers.",
+  "macros.page.select-printer": "Select a printer",
+  "macros.page.button-label": "Button label",
+  "macros.page.gcode": "G-code command",
+  "macros.page.add-macro": "Add Macro",
+  "macros.page.no-printers": "No printers available",
+  "macros.page.no-macros": "No macros configured",
+  "macros.page.delete": "Delete",
+  "macros.page.error": "Error",
+  "macros.page.success": "Macro operation successful"
 }

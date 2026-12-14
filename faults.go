@@ -19,12 +19,12 @@ import (
 )
 
 // faultDomain is the first half of every code below. It is this module's
-// namespace, which the host derived from the Go module path github.com/prusa3d/prusa-connect-extension-example, so no
+// namespace, which the host derived from the Go module path github.com/prusa3d/prusa-connect-macros, so no
 // other author can register a code under it. The sdk refuses the core
 // namespace, which is what keeps this module's codes apart from the server's.
 //
 //nolint:gochecknoglobals // a domain built once at start-up; a const cannot hold one.
-var faultDomain = mustDomain("com.github.aux.prusa3d.prusa-connect-extension-example")
+var faultDomain = mustDomain("com.github.aux.prusa3d.prusa-connect-macros")
 
 // The codes this module raises. Add a code here, and nowhere else, so the list
 // a client branches on is one file.
@@ -39,6 +39,24 @@ var (
 		fault.ShowDetail,
 		"path",
 	))
+
+	// InvalidRequest is a malformed request.
+	InvalidRequest = fault.Register(faultDomain, "INVALID_REQUEST", http.StatusBadRequest, fault.Document(
+		"The request is malformed or missing required fields",
+		"Check that all required fields are present and properly formatted.",
+		fault.RetryNever,
+		fault.ShowDetail,
+		"field", "error",
+	))
+
+	// NotFound is a resource that does not exist.
+	NotFound = fault.Register(faultDomain, "NOT_FOUND", http.StatusNotFound, fault.Document(
+		"The requested resource was not found",
+		"Check that the resource ID is correct.",
+		fault.RetryNever,
+		fault.ShowDetail,
+		"id",
+	))
 )
 
 // mustDomain builds this module's fault domain. A name the sdk refuses is a
@@ -47,7 +65,7 @@ var (
 func mustDomain(name string) fault.Domain {
 	domain, err := fault.NewDomain(name)
 	if err != nil {
-		panic(fmt.Sprintf("hello: %s is not a fault domain: %v", name, err))
+		panic(fmt.Sprintf("macros: %s is not a fault domain: %v", name, err))
 	}
 
 	return domain
