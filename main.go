@@ -315,13 +315,6 @@ func answer(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
-// refuse answers a request with an error.
-func refuse(w http.ResponseWriter, r *http.Request, f *fault.Fault) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(f.StatusCode)
-
-	_ = json.NewEncoder(w).Encode(f.Message)
-}
 
 // stdio is the pair the host handed over. Close shuts the reading half, which
 // is what ends a session whose host has gone quiet.
