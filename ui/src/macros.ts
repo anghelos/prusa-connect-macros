@@ -7,7 +7,8 @@
 // /api/v1/modules/<this module's namespace>/macros. Nothing here names a URL, a
 // header or a token: a module's browser half never holds a credential.
 import type { ModuleHost } from '@prusa/connect-ui/slots';
-import { bind, type operations } from 'macros-client';
+import { bind, type Operations } from 'macros-client';
+import type { operations } from 'macros-client';
 
 /** What GET /macros answers, as openapi.json declares it. */
 export type ListMacrosResponse =
@@ -16,6 +17,10 @@ export type ListMacrosResponse =
 /** What POST /macros answers, as openapi.json declares it. */
 export type CreateMacroResponse =
   operations['create-macro']['responses'][201]['content']['application/json'];
+
+/** What POST /macros/{id}/send answers. */
+export type SendMacroResponse =
+  operations['send-macro']['responses'][200]['content']['application/json'];
 
 /** Macro type from the response. */
 export type Macro = CreateMacroResponse;
@@ -28,20 +33,6 @@ export interface MacroRequest {
 }
 
 /** The routes, bound onto the host's client. */
-export const macrosOn = (host: ModuleHost) => {
-  const routes = bind(host.client);
-
-  return {
-    list: (signal?: AbortSignal): Promise<ListMacrosResponse> =>
-      routes.readMacros({}, signal),
-    
-    create: (body: MacroRequest, signal?: AbortSignal): Promise<CreateMacroResponse> =>
-      routes.createMacro({ body }, signal),
-    
-    delete: (id: string, signal?: AbortSignal): Promise<void> =>
-      routes.deleteMacro({ path: { id } }, signal),
-    
-    send: (id: string, signal?: AbortSignal): Promise<any> =>
-      routes.sendMacro({ path: { id } }, signal),
-  };
+export const macrosOn = (host: ModuleHost): Operations => {
+  return bind(host.client);
 };

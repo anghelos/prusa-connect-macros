@@ -1,5 +1,5 @@
 {
-  "name": "hello-ui",
+  "name": "macros-ui",
   "version": "1.0.0",
   "private": true,
   "description": "The browser half of the hello module, on the component library, built into the bundle the host serves.",
@@ -15,7 +15,7 @@
   "dependencies": {
     "@prusa/connect": "0.0.1",
     "@prusa/connect-ui": "0.0.1",
-    "hello-client": "link:../client"
+    "macros-client": "link:../client"
   },
   "devDependencies": {
     "@prusa/frontend-standards": "0.0.1",

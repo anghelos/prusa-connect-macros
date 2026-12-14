@@ -6,11 +6,18 @@
   "macros.page.description": "Create and manage G-code macros for your printers.",
   "macros.page.select-printer": "Select a printer",
   "macros.page.button-label": "Button label",
+  "macros.page.button-placeholder": "e.g., Heat to 200°C",
   "macros.page.gcode": "G-code command",
+  "macros.page.gcode-placeholder": "e.g., M109 S200",
   "macros.page.add-macro": "Add Macro",
+  "macros.page.configured-macros": "Configured Macros",
   "macros.page.no-printers": "No printers available",
   "macros.page.no-macros": "No macros configured",
+  "macros.page.loading": "Loading...",
+  "macros.page.printer": "Printer",
+  "macros.page.send": "Send",
   "macros.page.delete": "Delete",
   "macros.page.error": "Error",
+  "macros.page.validation-error": "Please fill in all fields",
   "macros.page.success": "Macro operation successful"
 }

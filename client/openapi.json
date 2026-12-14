@@ -1,40 +1,188 @@
 {
+  "components": {
+    "schemas": {
+      "Macro": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier for the macro."
+          },
+          "label": {
+            "type": "string",
+            "description": "Display label for the macro button."
+          },
+          "gcode": {
+            "type": "string",
+            "description": "G-code command to send."
+          },
+          "printer": {
+            "type": "string",
+            "description": "Printer ID this macro is for."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "gcode",
+          "printer"
+        ]
+      }
+    }
+  },
   "info": {
-    "title": "hello",
+    "title": "macros",
     "version": "1.0.0",
-    "description": "The routes hello serves. Every path is relative to the mount the host assigns, and the host serves this document rebased under it at \u003cmount\u003e/openapi.json."
+    "description": "The routes macros serves. Every path is relative to the mount the host assigns, and the host serves this document rebased under it at \u003cmount\u003e/openapi.json."
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-extension-example/hello": {
+    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/macros": {
       "get": {
-        "operationId": "read-hello",
-        "summary": "What this module holds",
-        "description": "What the module holds, and the principal the host authorized, which is the host's answer and never a header the caller set. The host takes view_resource on the module's instance before this is called.",
+        "operationId": "read-macros",
+        "summary": "List all macros",
+        "description": "List all configured macros for all printers.",
         "responses": {
           "200": {
-            "description": "The module's answer.",
+            "description": "The list of macros.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "message": {
-                      "type": "string",
-                      "description": "One line the page shows."
-                    },
-                    "principal": {
-                      "type": "string",
-                      "description": "Who the host says is calling."
+                    "macros": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Macro"
+                      }
                     }
                   },
                   "required": [
-                    "message",
-                    "principal"
+                    "macros"
                   ]
                 }
               }
             }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create-macro",
+        "summary": "Create a new macro",
+        "description": "Create a new G-code macro for a printer.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Display label for the macro button."
+                  },
+                  "gcode": {
+                    "type": "string",
+                    "description": "G-code command to send."
+                  },
+                  "printer": {
+                    "type": "string",
+                    "description": "Printer ID to send the macro to."
+                  }
+                },
+                "required": [
+                  "label",
+                  "gcode",
+                  "printer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created macro.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Macro"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
+    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/macros/{id}": {
+      "delete": {
+        "operationId": "delete-macro",
+        "summary": "Delete a macro",
+        "description": "Delete a macro by ID.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Macro deleted successfully."
+          },
+          "404": {
+            "description": "Macro not found"
+          }
+        }
+      }
+    },
+    "/api/v1/modules/com.github.aux.prusa3d.prusa-connect-macros/macros/{id}/send": {
+      "post": {
+        "operationId": "send-macro",
+        "summary": "Send a macro to a printer",
+        "description": "Send the G-code for a macro to its configured printer.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Macro sent successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "macro": {
+                      "type": "string"
+                    },
+                    "printer": {
+                      "type": "string"
+                    },
+                    "gcode": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Macro not found"
           }
         }
       }

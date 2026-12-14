@@ -1,7 +1,7 @@
 {
-  "name": "hello-client",
+  "name": "macros-client",
   "version": "0.1.0",
-  "description": "A typed client for the routes of module com.github.aux.prusa3d.prusa-connect-extension-example, generated from its OpenAPI fragment. It binds onto a @prusa/connect client.",
+  "description": "A typed client for the routes of module com.github.aux.prusa3d.prusa-connect-macros, generated from its OpenAPI fragment. It binds onto a @prusa/connect client.",
   "type": "module",
   "sideEffects": false,
   "exports": {
